@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Curated Corner | Recommendations</title>
+    <style>
+        :root {
+            --bg-color: #fdfbf7;
+            --text-main: #2c3e50;
+            --text-light: #7f8c8d;
+            --accent: #e67e22;
+            --card-bg: #ffffff;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            --shadow-hover: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+            --radius: 12px;
+            --font-main: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: var(--font-main);
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            line-height: 1.6;
+            padding-bottom: 50px;
+        }
+
+        header {
+            background: white;
+            padding: 1.5rem 2rem;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        h1 { font-weight: 700; letter-spacing: -0.5px; color: var(--text-main); }
+        h1 span { color: var(--accent); }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        #recommendation-section {
+            background: #ebf5fb;
+            border-radius: var(--radius);
+            padding: 2rem;
+            margin-bottom: 3rem;
+            border: 1px solid #d6eaf8;
+            display: none;
+        }
+        
+        #recommendation-section.active { display: block; animation: fadeIn 0.5s ease; }
+
+        .controls {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+            background: white;
+            padding: 1rem;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+        }
+
+        select, button.reset-btn {
+            padding: 0.5rem 1rem;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            background: white;
+            cursor: pointer;
+        }
+
+        button.reset-btn { background: var(--text-main); color: white; border: none; }
+        button.reset-btn:hover { opacity: 0.9; }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 2rem;
+        }
+
+        .card {
+            background: var(--card-bg);
+            border-radius: var(--radius);
+            overflow: hidden;
+            box-shadow: var(--shadow);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: var(--shadow-hover);
+        }
+
+        .card-badge {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: rgba(0,0,0,0.7);
+            color: white;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+        }
+
+        .card-img-placeholder {
+            height: 180px;
+            background: #ecf0f1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #bdc3c7;
+            font-size: 3rem;
+            font-weight: bold;
+        }
+
+        .card-content { padding: 1.5rem; flex-grow: 1; display: flex; flex-direction: column; }
+        
+        .card-title { font-size: 1.25rem; margin-bottom: 0.5rem; font-weight: 600; }
+        
+        .card-meta {
+            font-size: 0.85rem;
+            color: var(--text-light);
+            margin-bottom: 1rem;
+            display: flex;
+            gap: 10px;
+        }
+
+        .tag { background: #f0f0f0; padding: 2px 6px; border-radius: 4px; }
+
+        .card-desc { font-size: 0.95rem; color: #555; margin-bottom: 1.5rem; flex-grow: 1; }
+
+        .card-actions {
+            border-top: 1px solid #eee;
+            padding-top: 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .rating-display { font-weight: bold; color: var(--accent); }
+        
+        .btn-review {
+            background: transparent;
+            color: var(--text-main);
+            border: 1px solid var(--text-main);
+            padding: 0.4rem 0.8rem;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: all 0.2s;
+        }
+
+        .btn-review:hover { background: var(--text-main); color: white; }
+
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5);
+            display: flex; justify-content: center; align-items: center;
+            z-index: 1000;
+            opacity: 0; pointer-events: none;
+            transition: opacity 0.3s;
+        }
+        .modal-overlay.open { opacity: 1; pointer-events: all; }
+
+        .modal {
+            background: white;
+            padding: 2rem;
+            border-radius: var(--radius);
+            width: 90%;
+            max-width: 500px;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+        }
+
+        .star-rating { display: flex; gap: 5px; font-size: 1.5rem; cursor: pointer; color: #ddd; margin: 1rem 0; }
+        .star-rating span:hover, .star-rating span.active { color: #f1c40f; }
+
+        textarea {
+            width: 100%; height: 100px; padding: 0.5rem;
+            border: 1px solid #ddd; border-radius: 6px;
+            margin-bottom: 1rem; font-family: inherit;
+        }
+
+        .modal-btns { display: flex; justify-content: flex-end; gap: 1rem; }
+        
+        .btn-primary { background: var(--accent); color: white; border: none; padding: 0.5rem 1.5rem; border-radius: 6px; cursor: pointer; }
+        .btn-cancel { background: #ddd; color: #333; border: none; padding: 0.5rem 1.5rem; border-radius: 6px; cursor: pointer; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>The Curated <span>Corner</span></h1>
+    <div id="user-stats" style="font-size: 0.9rem; color: var(--text-light);">
+        Rated: <span id="rate-count">0</span> items
+    </div>
+</header>
+
+<div class="container">
+    
+    <section id="recommendation-section">
+        <h2 style="margin-bottom: 1rem;">✨ Because of your taste...</h2>
+        <p style="margin-bottom: 1rem; color: #666;">Based on your high ratings, we think you'll love these:</p>
+        <div id="rec-grid" class="grid"></div>
+    </section>
+
+    <div class="controls">
+        <select id="filter-type">
+            <option value="all">All Media</option>
+            <option value="book">Books</option>
+            <option value="movie">Movies</option>
+        </select>
+        
+        <select id="filter-genre">
+            <option value="all">All Genres</option>
+            <option value="Sci-Fi">Sci-Fi</option>
+            <option value="Drama">Drama</option>
+            <option value="Fantasy">Fantasy</option>
+            <option value="Thriller">Thriller</option>
+        </select>
+
+        <select id="filter-mood">
+            <option value="all">All Moods</option>
+            <option value="Mind-bending">Mind-bending</option>
+            <option value="Emotional">Emotional</option>
+            <option value="Dark">Dark</option>
+            <option value="Inspiring">Inspiring</option>
+        </select>
+
+        <button class="reset-btn" onclick="app.resetFilters()">Reset Filters</button>
+    </div>
+
+    <div id="main-grid" class="grid">
+        </div>
+</div>
+
+<div class="modal-overlay" id="review-modal">
+    <div class="modal">
+        <h2 id="modal-title">Review</h2>
+        <p style="margin-bottom: 1rem; font-size: 0.9rem; color: #666;">What did you think?</p>
+        
+        <div class="star-rating" id="modal-stars">
+            <span data-val="1">★</span><span data-val="2">★</span><span data-val="3">★</span><span data-val="4">★</span><span data-val="5">★</span>
+        </div>
+
+        <textarea id="modal-comment" placeholder="Write your thoughts here..."></textarea>
+        
+        <div class="modal-btns">
+            <button class="btn-cancel" onclick="app.closeModal()">Cancel</button>
+            <button class="btn-primary" onclick="app.submitReview()">Save Review</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const database = [
+        { id: 1, title: "Inception", type: "movie", genre: "Sci-Fi", mood: "Mind-bending", desc: "A thief who steals corporate secrets through the use of dream-sharing technology." },
+        { id: 2, title: "The Alchemist", type: "book", genre: "Fantasy", mood: "Inspiring", desc: "A story about an Andalusian shepherd boy who yearns to travel in search of a worldly treasure." },
+        { id: 3, title: "Interstellar", type: "movie", genre: "Sci-Fi", mood: "Emotional", desc: "A team of explorers travel through a wormhole in space in an attempt to ensure humanity's survival." },
+        { id: 4, title: "1984", type: "book", genre: "Sci-Fi", mood: "Dark", desc: "A dystopian social science fiction novel and cautionary tale about the future." },
+        { id: 5, title: "The Shawshank Redemption", type: "movie", genre: "Drama", mood: "Inspiring", desc: "Two imprisoned men bond over a number of years, finding solace and eventual redemption." },
+        { id: 6, title: "Gone Girl", type: "book", genre: "Thriller", mood: "Dark", desc: "A suspense novel about a woman who disappears on her fifth wedding anniversary." },
+        { id: 7, title: "Parasite", type: "movie", genre: "Thriller", mood: "Dark", desc: "Greed and class discrimination threaten the newly formed symbiotic relationship between the wealthy Park family and the destitute Kim clan." },
+        { id: 8, title: "The Martian", type: "book", genre: "Sci-Fi", mood: "Inspiring", desc: "An astronaut becomes stranded on Mars after his team assumes him dead, and must rely on his ingenuity to survive." },
+        { id: 9, title: "Everything Everywhere All At Once", type: "movie", genre: "Fantasy", mood: "Mind-bending", desc: "A Chinese immigrant gets swept up in an insane adventure to save the world by exploring other universes." },
+        { id: 10, title: "The Great Gatsby", type: "book", genre: "Drama", mood: "Emotional", desc: "A story of the mysteriously wealthy Jay Gatsby and his love for the beautiful Daisy Buchanan." }
+    ];
+
+    const app = {
+        data: database,
+        userRatings: {},
+        currentFilter: { type: 'all', genre: 'all', mood: 'all' },
+        activeModalItem: null,
+        tempRating: 0,
+
+        init: function() {
+            this.loadFromStorage();
+            this.cacheDOM();
+            this.bindEvents();
+            this.render();
+            this.checkRecommendations();
+        },
+
+        cacheDOM: function() {
+            this.dom = {
+                grid: document.getElementById('main-grid'),
+                recSection: document.getElementById('recommendation-section'),
+                recGrid: document.getElementById('rec-grid'),
+                filters: {
+                    type: document.getElementById('filter-type'),
+                    genre: document.getElementById('filter-genre'),
+                    mood: document.getElementById('filter-mood')
+                },
+                modal: {
+                    overlay: document.getElementById('review-modal'),
+                    title: document.getElementById('modal-title'),
+                    comment: document.getElementById('modal-comment'),
+                    stars: document.querySelectorAll('#modal-stars span')
+                },
+                rateCount: document.getElementById('rate-count')
+            };
+        },
+
+        bindEvents: function() {
+            Object.values(this.dom.filters).forEach(filter => {
+                filter.addEventListener('change', () => this.handleFilterChange());
+            });
+
+            this.dom.modal.stars.forEach(star => {
+                star.addEventListener('click', (e) => {
+                    this.tempRating = parseInt(e.target.dataset.val);
+                    this.updateStarVisuals(this.tempRating);
+                });
+            });
+        },
+
+        loadFromStorage: function() {
+            const stored = localStorage.getItem('curated_corner_ratings');
+            if (stored) {
+                this.userRatings = JSON.parse(stored);
+                this.updateStats();
+            }
+        },
+
+        saveToStorage: function() {
+            localStorage.setItem('curated_corner_ratings', JSON.stringify(this.userRatings));
+            this.updateStats();
+        },
+
+        updateStats: function() {
+            const count = Object.keys(this.userRatings).length;
+            this.dom.rateCount.textContent = count;
+        },
+
+        render: function() {
+            const filtered = this.data.filter(item => {
+                const f = this.currentFilter;
+                return (f.type === 'all' || item.type === f.type) &&
+                       (f.genre === 'all' || item.genre === f.genre) &&
+                       (f.mood === 'all' || item.mood === f.mood);
+            });
+
+            this.dom.grid.innerHTML = filtered.map(item => this.createCardHTML(item)).join('');
+        },
+
+        createCardHTML: function(item, isRec = false) {
+            const userReview = this.userRatings[item.id];
+            const ratingHtml = userReview 
+                ? `<span class="rating-display">★ ${userReview.score}/5</span>`
+                : `<span style="color:#ccc; font-size:0.9rem;">Unrated</span>`;
+            
+            const btnText = userReview ? "Edit Review" : "Rate & Review";
+            const icon = item.type === 'movie' ? '🎬' : '📖';
+
+            return `
+                <article class="card">
+                    <div class="card-badge">${item.type}</div>
+                    <div class="card-img-placeholder">${icon}</div>
+                    <div class="card-content">
+                        <h3 class="card-title">${item.title}</h3>
+                        <div class="card-meta">
+                            <span class="tag">${item.genre}</span>
+                            <span class="tag">${item.mood}</span>
+                        </div>
+                        <p class="card-desc">${item.desc}</p>
+                        
+                        ${userReview && userReview.comment ? `<p style="font-size:0.8rem; font-style:italic; color:#666; background:#f9f9f9; padding:5px; margin-bottom:10px;">"${userReview.comment}"</p>` : ''}
+
+                        <div class="card-actions">
+                            ${ratingHtml}
+                            <button class="btn-review" onclick="app.openModal(${item.id})">${btnText}</button>
+                        </div>
+                    </div>
+                </article>
+            `;
+        },
+
+        handleFilterChange: function() {
+            this.currentFilter = {
+                type: this.dom.filters.type.value,
+                genre: this.dom.filters.genre.value,
+                mood: this.dom.filters.mood.value
+            };
+            this.render();
+        },
+
+        resetFilters: function() {
+            this.dom.filters.type.value = 'all';
+            this.dom.filters.genre.value = 'all';
+            this.dom.filters.mood.value = 'all';
+            this.handleFilterChange();
+        },
+
+        openModal: function(id) {
+            this.activeModalItem = id;
+            const item = this.data.find(i => i.id === id);
+            const existing = this.userRatings[id];
+
+            this.dom.modal.title.innerText = `Review: ${item.title}`;
+            this.dom.modal.comment.value = existing ? existing.comment : '';
+            this.tempRating = existing ? existing.score : 0;
+            
+            this.updateStarVisuals(this.tempRating);
+            this.dom.modal.overlay.classList.add('open');
+        },
+
+        closeModal: function() {
+            this.dom.modal.overlay.classList.remove('open');
+            this.activeModalItem = null;
+        },
+
+        updateStarVisuals: function(rating) {
+            this.dom.modal.stars.forEach(star => {
+                const val = parseInt(star.dataset.val);
+                if (val <= rating) star.classList.add('active');
+                else star.classList.remove('active');
+            });
+        },
+
+        submitReview: function() {
+            if (this.tempRating === 0) {
+                alert("Please select a star rating.");
+                return;
+            }
+
+            const comment = this.dom.modal.comment.value;
+            
+            this.userRatings[this.activeModalItem] = {
+                score: this.tempRating,
+                comment: comment,
+                timestamp: Date.now()
+            };
+
+            this.saveToStorage();
+            this.closeModal();
+            this.render();
+            this.checkRecommendations();
+        },
+
+        checkRecommendations: function() {
+            const likedItems = Object.keys(this.userRatings)
+                .map(id => ({ id: parseInt(id), ...this.userRatings[id] }))
+                .filter(r => r.score >= 4);
+
+            if (likedItems.length === 0) {
+                this.dom.recSection.classList.remove('active');
+                return;
+            }
+
+            const likedDetails = likedItems.map(r => this.data.find(d => d.id === r.id));
+            
+            const preferences = { genres: [], moods: [] };
+            likedDetails.forEach(item => {
+                preferences.genres.push(item.genre);
+                preferences.moods.push(item.mood);
+            });
+
+            const unrated = this.data.filter(item => !this.userRatings[item.id]);
+
+            const scored = unrated.map(item => {
+                let score = 0;
+                if (preferences.genres.includes(item.genre)) score += 2;
+                if (preferences.moods.includes(item.mood)) score += 1;
+                return { item, score };
+            });
+
+            scored.sort((a, b) => b.score - a.score);
+            const topPicks = scored.slice(0, 3).map(s => s.item);
+
+            if (topPicks.length > 0) {
+                this.dom.recGrid.innerHTML = topPicks.map(item => this.createCardHTML(item, true)).join('');
+                this.dom.recSection.classList.add('active');
+            }
+        }
+    };
+
+    document.addEventListener('DOMContentLoaded', () => {
+        app.init();
+    });
+
+</script>
+</body>
+</html>
